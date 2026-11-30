@@ -1,0 +1,14 @@
+{
+  "name": "herdr-pixel",
+  "version": "0.1.0",
+  "description": "herdr 에이전트 상태를 픽셀아트 사무실로 보여 주는 로컬 대시보드",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test"
+  }
+}

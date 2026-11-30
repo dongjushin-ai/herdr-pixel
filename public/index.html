@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>herdr-pixel</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="top">
+    <h1>herdr<span>·</span>pixel</h1>
+    <p id="conn" class="conn" data-state="off" role="status">연결하는 중…</p>
+    <ul class="legend" aria-label="상태 범례">
+      <li class="s-working"><i></i>작업 중</li>
+      <li class="s-blocked"><i></i>입력 대기</li>
+      <li class="s-done"><i></i>완료</li>
+      <li class="s-idle"><i></i>대기</li>
+    </ul>
+  </header>
+  <main>
+    <p id="empty" class="empty-state" hidden>herdr에 열린 space가 없습니다. herdr에서 space를 만들고 에이전트를 실행해 보세요.</p>
+    <div id="rooms" class="rooms"></div>
+  </main>
+  <div id="tip" class="tip" hidden></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
