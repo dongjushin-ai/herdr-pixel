@@ -30,6 +30,14 @@
 - 원본 문제: codex_working·grok_working은 인물이 겹치고 4번째가 잘려 있음 → `frames.json`으로 2개·3개 프레임만 사용. 다시 생성하면 4프레임 가능
 - 그 밖의 에이전트는 Codex 스프라이트를 회색으로 표시
 
+### herdr 데스크톱 앱 mod (`herdr-app-mod/pixel-office`)
+- 앱 mod는 HTML·canvas 불가(GPUI 네이티브 요소만). 배경·캐릭터를 `image()`로 겹쳐 그림
+- 앱이 이미지를 부드럽게 늘리므로 그림을 3배(nearest)로 미리 키움 (`tools/build_mod_assets.py`)
+- 프레임 애니메이션은 타이머 대신 두 번째 프레임 투명도 `loop`(앱 권장: 타이머 재그리기는 배터리 소모)
+- 데이터: `agents()`, `spaces()` (앱이 바뀔 때마다 다시 그림, 폴링 없음). 클릭: `pane.focus {pane}`, `space.select {id}`
+- 테스트: gpui-kit·herdr 모듈을 흉내 낸 스텁으로 렌더링 실행, 좌석 배정·테마 전환·클릭 명령·이미지 경로 확인. **실제 앱에서는 미검증** (`herdr-app check` 필요)
+- 주의: 데스크톱 앱은 터미널 herdr와 별개(herdr-core). 터미널 herdr 세션은 앱에 안 보임
+
 ### 검증 안 된 것 (중요)
 - **실제 herdr와 연결은 아직 테스트하지 못함** (작업 환경에서 herdr 바이너리 실행이 막혀 있었음). 프로토콜은 herdr v0.9.5 소스·문서 기준으로 구현.
 - **Windows named pipe 연결 미검증**. 처음 실행 시 확인 필요.

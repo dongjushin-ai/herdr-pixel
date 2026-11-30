@@ -29,6 +29,22 @@ node src/server.js
 | `--session 이름` | herdr 이름 있는 세션(`herdr --session 이름`)에 연결 |
 | `--socket 경로` | herdr 소켓 경로 직접 지정 (기본: Windows `%APPDATA%\herdr\herdr.sock`, Linux/macOS `~/.config/herdr/herdr.sock`) |
 
+## herdr 데스크톱 앱 안에 넣기 (Pixel Office mod)
+
+[herdr 데스크톱 앱](https://github.com/herdrdev/herdr-app)을 쓰면 같은 도트 방을 **앱 오른쪽 패널**로 넣을 수 있습니다.
+데스크톱 앱은 터미널 herdr와 별개 프로그램(herdr-core)이라, 앱 안에서 실행한 에이전트가 표시됩니다.
+
+```powershell
+irm https://releases.herdr.dev/app/install.ps1 | iex
+cd $HOME\projects\herdr-pixel
+New-Item -ItemType Directory -Force "$HOME\.config\herdr-app\mods" | Out-Null
+Copy-Item -Recurse -Force herdr-app-mod\pixel-office "$HOME\.config\herdr-app\mods\"
+herdr-app check "$HOME\.config\herdr-app\mods\pixel-office"
+```
+
+- 캐릭터 클릭 → 그 창으로 이동, 방 이름 클릭 → 그 space로 이동, 오른쪽 위 테마 이름 클릭 → 테마 바꾸기
+- 그림을 바꾼 뒤에는 `python tools/build_mod_assets.py`로 mod용 그림을 다시 만듭니다.
+
 ## 테마
 
 방마다 오른쪽 위에서 고를 수 있고, 선택은 브라우저에 저장됩니다.
@@ -60,7 +76,8 @@ node src/server.js
 src/herdr-client.js   herdr 소켓 API 클라이언트 (줄 단위 JSON, Windows named pipe 지원)
 src/server.js         로컬 브리지: session.snapshot 폴링 → SSE, 포커스 API
 public/               화면 (canvas 렌더러, 테마, 캐릭터)
-tools/                에셋 후처리
+tools/                에셋 후처리, mod용 그림 만들기
+herdr-app-mod/        herdr 데스크톱 앱용 Pixel Office mod
 scripts/mock-herdr.js herdr 없이 화면 확인용 가짜 서버
 ```
 
