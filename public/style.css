@@ -57,7 +57,7 @@ main { padding: 20px 24px 40px; }
 }
 
 .stage { position: relative; line-height: 0; background: #000; }
-.stage canvas { width: 100%; height: auto; aspect-ratio: 16 / 9; image-rendering: pixelated; display: block; }
+.stage canvas { width: 100%; height: auto; image-rendering: pixelated; display: block; }
 .more {
   position: absolute; right: 8px; top: 8px; line-height: 1; font-size: 12px;
   background: rgba(0, 0, 0, .65); padding: 4px 7px; border-radius: 4px;

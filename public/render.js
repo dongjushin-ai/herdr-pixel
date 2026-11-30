@@ -339,22 +339,28 @@ function asset(src) {
   return e.ok ? e.img : null;
 }
 
+const KNOWN = new Set(['claude', 'codex', 'gemini', 'grok']);
 const SPRITE_STATE = { idle: 'idle', working: 'working', blocked: 'blocked', done: 'done', unknown: 'idle' };
 
-// 테마별 의자 위치 보정: assets/themes/<id>.json → {"chairs": [[x, y], ×4]} (y = 바닥 접점)
-// 에셋 배경을 쓸 때 그림 속 책상 위치에 맞추기 위한 값. 없으면 기본 배치.
-const DEFAULT_CHAIRS = SEAT_X.map((x) => [x + CHAIR_DX, FLOOR_Y]);
+// 테마별 배치 보정: assets/themes/<id>.json
+//   {"chairs": [[x, y], ×4], "crop": [위, 아래]}
+//   chairs = 의자 바닥 접점(그림 속 책상 위치에 맞춤), crop = 화면에 보여 줄 세로 범위(빈 위·아래 띠 잘라 내기)
+// 없으면 기본 배치·전체 높이.
+const DEFAULT_LAYOUT = { chairs: SEAT_X.map((x) => [x + CHAIR_DX, FLOOR_Y]), crop: [0, H] };
 const layouts = new Map();
-function chairsFor(themeId) {
+const inRange = (n, max) => Number.isFinite(n) && n >= 0 && n <= max;
+function layoutFor(themeId) {
   if (!layouts.has(themeId)) {
-    layouts.set(themeId, DEFAULT_CHAIRS);
+    layouts.set(themeId, DEFAULT_LAYOUT);
     fetch(`assets/themes/${themeId}.json`)
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        const ok = Array.isArray(j?.chairs) && j.chairs.length === 4 && j.chairs.every(
-          (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isFinite(n) && n >= 0 && n <= W),
+        const chairsOk = Array.isArray(j?.chairs) && j.chairs.length === 4 && j.chairs.every(
+          (p) => Array.isArray(p) && p.length === 2 && inRange(p[0], W) && inRange(p[1], H),
         );
-        if (ok) layouts.set(themeId, j.chairs);
+        const crop = Array.isArray(j?.crop) && j.crop.length === 2 && inRange(j.crop[0], H) && inRange(j.crop[1], H)
+          && j.crop[1] - j.crop[0] >= 100 ? j.crop : DEFAULT_LAYOUT.crop;
+        if (chairsOk) layouts.set(themeId, { chairs: j.chairs, crop });
       })
       .catch(() => {});
   }
@@ -365,34 +371,54 @@ function chairsFor(themeId) {
 // seats: [{kind, status, ...}] 4칸, null은 빈자리
 export function drawRoom(c, themeId, seats, t, reduced) {
   const theme = THEMES[themeId] ?? THEMES.office;
-  c.imageSmoothingEnabled = false;
   const bg = asset(`assets/themes/${themeId}.png`);
+  const { chairs, crop } = bg ? layoutFor(themeId) : DEFAULT_LAYOUT;
+  const viewH = crop[1] - crop[0];
+  if (c.canvas.height !== viewH) c.canvas.height = viewH; // 크기를 바꾸면 상태가 초기화되므로 바뀔 때만
+  c.imageSmoothingEnabled = false;
+  c.save();
+  c.translate(0, -crop[0]);
   if (bg) c.drawImage(bg, 0, 0, W, H);
   else theme.scene(c, reduced ? 0 : t);
 
-  const chairs = chairsFor(themeId);
   const frame = reduced ? 0 : Math.floor(t / 180);
   seats.forEach((seat, i) => {
     const lit = seat && (seat.status === 'working' || seat.status === 'blocked');
-    const sprite = seat && asset(`assets/characters/${seat.kind}_${SPRITE_STATE[seat.status]}.png`);
+    const sprite = seat && asset(`assets/characters/${KNOWN.has(seat.kind) ? seat.kind : 'codex'}_${SPRITE_STATE[seat.status]}.png`);
     if (!bg) workstation(c, theme, i, lit, !sprite);
     if (!seat) return;
     const [ax, ay] = chairs[i];
+    let headY = ay - 62;
     if (sprite) {
-      // 프레임은 가로로 이어 붙인 정사각형, 아래 가운데 = 의자 바닥 접점
+      // 프레임은 가로로 이어 붙인 정사각형, 아래 가운데 = 의자 바닥 접점. 원래 크기 그대로(1:1) 그린다
       const n = Math.max(1, Math.round(sprite.width / sprite.height));
       const fw = sprite.width / n;
-      c.drawImage(sprite, (frame % n) * fw, 0, fw, sprite.height, ax - 24, ay - 48, 48, 48);
+      c.save();
+      if (!KNOWN.has(seat.kind)) c.filter = 'grayscale(1) brightness(1.05)'; // 그림이 없는 에이전트는 회색 대역
+      c.drawImage(sprite, (frame % n) * fw, 0, fw, sprite.height, Math.round(ax - fw / 2), ay - sprite.height, fw, sprite.height);
+      c.restore();
+      headY = ay - 98;
     } else {
       if (bg) R(c, '#00000033', ax - 9, ay - 1, 18, 2); // 에셋 배경 위 임시 캐릭터 그림자
       person(c, ax, ay - 22, lookFor(seat.kind), seat.status, frame);
     }
-    bubble(c, ax + 2, ay - 62, seat.status, reduced ? 0 : t);
+    if (sprite) {
+      // 큰 캐릭터에 맞춰 말풍선도 2배로
+      c.save();
+      c.translate(ax + 4, headY);
+      c.scale(2, 2);
+      bubble(c, 0, 0, seat.status, reduced ? 0 : t);
+      c.restore();
+    } else {
+      bubble(c, ax + 2, headY, seat.status, reduced ? 0 : t);
+    }
   });
+  c.restore();
 }
 
-// 클릭 판정용 좌석 영역 (논리 좌표)
+// 클릭 판정용 좌석 영역 (화면 좌표 = 잘라 낸 뒤 기준)
 export function seatRect(themeId, i) {
-  const [ax, ay] = chairsFor(themeId)[i];
-  return { x: ax - 16, y: ay - 76, w: 48, h: 76 };
+  const { chairs, crop } = asset(`assets/themes/${themeId}.png`) ? layoutFor(themeId) : DEFAULT_LAYOUT;
+  const [ax, ay] = chairs[i];
+  return { x: ax - 30, y: ay - 100 - crop[0], w: 70, h: 100 };
 }

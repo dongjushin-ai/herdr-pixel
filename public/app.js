@@ -71,7 +71,7 @@ function buildRoom(ws) {
 function hitSeat(canvas, e, themeId) {
   const r = canvas.getBoundingClientRect();
   const x = ((e.clientX - r.left) / r.width) * W;
-  const y = ((e.clientY - r.top) / r.height) * H;
+  const y = ((e.clientY - r.top) / r.height) * canvas.height;
   for (let i = 0; i < 4; i++) {
     const s = seatRect(themeId, i);
     if (x >= s.x && x < s.x + s.w && y >= s.y && y < s.y + s.h) return i;
