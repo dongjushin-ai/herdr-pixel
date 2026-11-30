@@ -3,6 +3,7 @@
   "size": 460,
   "title": "Pixel Office",
   "palette": [
-    { "title": "Pixel Office 열기", "command": "mod.open", "args": { "name": "pixel-office" }, "words": "pixel office 도트 사무실" }
+    { "title": "Pixel Office 옆에 열기", "command": "pane.split", "args": { "direction": "right", "mod": "pixel-office" }, "words": "pixel office 도트 사무실" },
+    { "title": "Pixel Office 띄워 보기", "command": "mod.open", "args": { "name": "pixel-office" }, "words": "pixel office 도트 사무실 overlay" }
   ]
 }
